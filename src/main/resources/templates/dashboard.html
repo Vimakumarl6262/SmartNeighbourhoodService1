@@ -1,54 +1,401 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link rel="stylesheet" th:href="@{/style.css}">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Neighborhood Safety Dashboard</title>
+
+    <!-- Leaflet & Chart.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- ================= EMBEDDED PREMIUM CSS ================= -->
+    <style>
+
+        /* -------------------- Base -------------------- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: #f5f7fb;
+            color: #222;
+        }
+
+        h1, h2, h3, h4 {
+            margin: 0;
+        }
+
+        .container {
+            width: 94%;
+            margin: auto;
+        }
+
+        /* -------------------- Hero Section -------------------- */
+        .hero {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: #fff;
+            padding: 30px 0 70px;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 40px;
+            align-items: center;
+        }
+
+        .brand h2 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .top-actions .btn {
+            margin-left: 10px;
+        }
+
+        .hero-body {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .muted {
+            opacity: 0.85;
+            margin-top: 6px;
+            font-size: 15px;
+        }
+
+        /* -------------------- Stat Cards -------------------- */
+        .hero-stats {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .small-card {
+            background: #fff;
+            color: #333;
+            padding: 16px 24px;
+            width: 150px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        .alert {
+            border-left: 6px solid #ef4444;
+        }
+
+        .small-card-title {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .small-card-value {
+            font-size: 28px;
+            margin-top: 6px;
+            font-weight: bold;
+            color: #1a73e8;
+        }
+
+        .small-card-sub {
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* -------------------- Panel Layout -------------------- */
+        .dashboard-grid {
+            margin-top: -40px;
+            display: grid;
+            grid-template-columns: 240px 1fr 330px;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 18px;
+            border-radius: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        /* -------------------- Buttons -------------------- */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #fff;
+            color: #1a73e8;
+        }
+
+        .btn-secondary {
+            background: #1a73e8;
+            color: #fff;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #1a73e8;
+            color: #1a73e8;
+        }
+
+        .btn-ghost {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .btn-link {
+            color: #1a73e8;
+            text-decoration: none;
+        }
+
+        /* -------------------- Filters Panel -------------------- */
+        .label {
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .select,
+        .input {
+            margin-top: 6px;
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        /* -------------------- Map -------------------- */
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 12px;
+        }
+
+        /* -------------------- Table -------------------- */
+        .table-scroll {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        table th {
+            text-align: left;
+            padding: 8px;
+            background: #f1f4f9;
+        }
+
+        table td {
+            padding: 8px;
+        }
+
+        .status.pending { color: #f59e0b; font-weight:bold; }
+        .status.resolved { color: #16a34a; font-weight:bold; }
+        .status.high { color: #ef4444; font-weight:bold; }
+
+        /* -------------------- Gallery Cards -------------------- */
+        .cards-row {
+            margin-top: 25px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .info-card, .gallery-card {
+            flex: 1;
+            min-width: 300px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .gallery-grid img {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        /* -------------------- Footer -------------------- */
+        .site-footer {
+            margin-top: 50px;
+            padding: 20px 0;
+            background: #111;
+            color: #fff;
+            text-align: center;
+        }
+
+    </style>
 </head>
 <body>
 
-    <header class="hero">
-        <div class="top-buttons">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="top-button">Logout</button>
+<!-- ================= HERO ================= -->
+<header class="hero">
+    <div class="hero-top">
+        <div class="brand">
+            <h2>Neighborhood Safety</h2>
+        </div>
+
+        <div class="top-actions">
+            <a th:href="@{/report-issue}" class="btn btn-primary">Submit Report</a>
+            <form th:action="@{/logout}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-ghost">Logout</button>
             </form>
         </div>
-        <div class="header-content">
-            <h1>Welcome to the Dashboard, <span th:text="${username}">User</span>!</h1>
-            <p>Empowering communities for a safer neighborhood.</p>
-            <a th:href="@{/report-issue}" class="button">Submit a Report</a>
-        </div>
-    </header>
+    </div>
 
-    <main>
-        <section class="about-us">
-            <h2>About Our Platform</h2>
-            <p>Our AI-powered platform is designed to make your neighborhood safer and more connected. Easily report issues like broken streetlights, suspicious activities, or misplaced pets with a photo and description. Our system instantly alerts local authorities and community members to ensure a quick response. Together, we can build a vigilant and proactive community.</p>
-        </section>
+    <div class="hero-body">
+        <h1>Welcome back, <span th:text="${username}">User</span></h1>
+        <p class="muted">Monitor neighborhood incidents and keep your family safe.</p>
 
-        <section class="gallery">
-            <h2>Gallery</h2>
-            <div class="gallery-container">
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery1.jpg}" alt="Community meeting">
-                    <p>Community meeting</p>
-                </div>
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery2.jpg}" alt="Broken streetlight">
-                    <p>Broken streetlight</p>
-                </div>
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery3.jpg}" alt="Volunteers helping">
-                    <p>Volunteers helping</p>
-                </div>
+        <div class="hero-stats">
+            <div class="small-card">
+                <div class="small-card-title">Today</div>
+                <div class="small-card-value">12</div>
+                <div class="small-card-sub">Reports</div>
             </div>
-        </section>
-    </main>
 
-    <footer>
-        <p>&copy; 2025 Dynamic Safety Platform. All Rights Reserved.</p>
-    </footer>
+            <div class="small-card">
+                <div class="small-card-title">Pending</div>
+                <div class="small-card-value">5</div>
+                <div class="small-card-sub">Cases</div>
+            </div>
+
+            <div class="small-card">
+                <div class-small-card-title>Resolved</div>
+                <div class="small-card-value">8</div>
+                <div class="small-card-sub">Cases</div>
+            </div>
+
+            <div class="small-card alert">
+                <div class="small-card-title">High Alert</div>
+                <div class="small-card-value">2</div>
+                <div class="small-card-sub">Critical</div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- ================= MAIN GRID ================= -->
+<main class="container">
+    <section class="dashboard-grid">
+
+        <!-- Filters -->
+        <aside class="panel">
+            <h3>Filters</h3>
+
+            <label class="label">Complaint Type</label>
+            <select class="select">
+                <option>All</option>
+                <option>Crime</option>
+                <option>Fire</option>
+                <option>Road Issue</option>
+            </select>
+
+            <label class="label">Status</label>
+            <select class="select">
+                <option>All</option>
+                <option>Pending</option>
+                <option>Resolved</option>
+            </select>
+
+            <label class="label">Date Range</label>
+            <input type="date" class="input">
+            <input type="date" class="input">
+
+            <button class="btn btn-secondary" style="margin-top:12px;">Apply</button>
+            <button class="btn btn-outline" style="margin-top:8px;">Reset</button>
+        </aside>
+
+        <!-- Map -->
+        <div class="panel">
+            <div id="map"></div>
+        </div>
+
+        <!-- Right Panel -->
+        <aside class="panel">
+            <h3>Reports (Last 7 days)</h3>
+            <canvas id="chart" height="160"></canvas>
+
+            <h3 style="margin-top:20px;">Latest Reports</h3>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th>Type</th><th>Location</th><th>Status</th><th>Date</th></tr>
+                    </thead>
+                    <tbody id="latestReports">
+                        <tr><td>Suspicious Activity</td><td>Sector 12</td><td class="status high">High</td><td>2025-11-15</td></tr>
+                        <tr><td>Broken Light</td><td>Park Road</td><td class="status resolved">Resolved</td><td>2025-11-14</td></tr>
+                        <tr><td>Road Damage</td><td>Main Street</td><td class="status pending">Pending</td><td>2025-11-13</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </aside>
+    </section>
+
+    <!-- Bottom Cards -->
+    <section class="cards-row">
+        <div class="info-card">
+            <h3>About the Platform</h3>
+            <p>Our AI-driven system identifies, categorizes, and alerts local authorities about community safety issues.</p>
+        </div>
+
+        <div class="gallery-card">
+            <h3>Community Highlights</h3>
+            <div class="gallery-grid">
+                <img src="/mnt/data/7ab24e6b-730d-4f04-99cf-1b132396f3d5.png">
+                <img src="/images/gallery2.jpg">
+                <img src="/images/gallery3.jpg">
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer">
+    <small>&copy; 2025 Dynamic Safety Platform · All rights reserved</small>
+</footer>
+
+<!-- ================= JS ================= -->
+<script>
+    var map = L.map('map').setView([31.63, 74.87], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+    L.marker([31.632,74.876]).addTo(map).bindPopup("Suspicious Activity");
+    L.marker([31.638,74.88]).addTo(map).bindPopup("Broken Streetlight");
+
+    const ctx = document.getElementById('chart');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],
+            datasets: [{ data: [3,6,5,8,4,7,9], borderWidth:2 }]
+        }
+    });
+</script>
 
 </body>
 </html>

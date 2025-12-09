@@ -26,20 +26,27 @@ public class ReportController {
     
     @PostMapping("/submit-report")
     public String submitReport(@RequestParam String title,
-                               @RequestParam String description,
+                               @RequestParam(required = false) String description,
+                               @RequestParam(required = false) String complaintType,
+                               @RequestParam(required = false) String otherDetails,
+                               @RequestParam(required = false) String address,
                                @RequestParam(required = false) MultipartFile photo,
+                               @RequestParam(required = false) MultipartFile video,
+                               @RequestParam(required = false) Double latitude,
+                               @RequestParam(required = false) Double longitude,
                                Principal principal, Model model) {
         if (principal == null) {
             return "redirect:/login"; // Redirect to login if user is not authenticated
         }
 
         try {
-            reportService.saveReport(title, description, photo, principal.getName());
+            reportService.saveReport(title, description, complaintType, otherDetails, address, photo, video, latitude, longitude, principal.getName());
             model.addAttribute("success", "Report submitted successfully! Thank you for your contribution.");
             // Redirect to dashboard after successful submission
-            return "redirect:/dashboard?username=" + principal.getName();
+            return "redirect:/dashboard";
         } catch (IOException e) {
-            model.addAttribute("error", "Error uploading photo. Please try again.");
+            model.addAttribute("error", "Error uploading file. Please check file size and try again.");
+            e.printStackTrace();
             return "report_form";
         }
     }

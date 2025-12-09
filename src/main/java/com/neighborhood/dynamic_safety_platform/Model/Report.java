@@ -14,22 +14,38 @@ public class Report {
     private Long id;
 
     private String title;
+
+    @Column(columnDefinition = "TEXT")
     private String description;
-    
-    // Path to the stored photo/video file
-    private String mediaPath;
+
+    private String complaintType;
+    @Column(columnDefinition = "TEXT")
+    private String otherDetails;
+
+    // Who submitted (society/area or username)
+    private String societyName;
+
+    // Path/filename for photo and video
+    private String photoName;
+    private String videoName;
 
     // Location details
-    private double latitude;
-    private double longitude;
-    
-    // AI analysis fields
+    private String address;
+    private Double latitude;
+    private Double longitude;
+
+    // AI analysis fields (keep existing)
     private String aiCategory;
     private int urgencyScore; // e.g., 1-10
-    
-    private LocalDateTime createdDate;
 
-    // Many-to-one relationship with the User who created the report
+    // Status & priority
+    private String status; // PENDING / IN_REVIEW / REACHED / RESOLVED
+    private String priority; // HIGH / MEDIUM / LOW
+
+    private LocalDateTime createdDate;
+    private LocalDateTime updatedDate;
+
+    // Many-to-one relationship with User
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
