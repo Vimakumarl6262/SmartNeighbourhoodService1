@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+    <header class="hero">
+        <div class="top-buttons">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="top-button">Logout</button>
+            </form>
+        </div>
+        <div class="header-content">
+            <h1>Welcome to the Dashboard, <span th:text="${username}">User</span>!</h1>
+            <p>Empowering communities for a safer neighborhood.</p>
+            <a th:href="@{/report-issue}" class="button">Submit a Report</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="about-us">
+            <h2>About Our Platform</h2>
+            <p>Our AI-powered platform is designed to make your neighborhood safer and more connected. Easily report issues like broken streetlights, suspicious activities, or misplaced pets with a photo and description. Our system instantly alerts local authorities and community members to ensure a quick response. Together, we can build a vigilant and proactive community.</p>
+        </section>
+
+        <section class="gallery">
+            <h2>Gallery</h2>
+            <div class="gallery-container">
+                <div class="gallery-item">
+                    <img th:src="@{/images/gallery1.jpg}" alt="Community meeting">
+                    <p>Community meeting</p>
+                </div>
+                <div class="gallery-item">
+                    <img th:src="@{/images/gallery2.jpg}" alt="Broken streetlight">
+                    <p>Broken streetlight</p>
+                </div>
+                <div class="gallery-item">
+                    <img th:src="@{/images/gallery3.jpg}" alt="Volunteers helping">
+                    <p>Volunteers helping</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Dynamic Safety Platform. All Rights Reserved.</p>
+    </footer>
+
+</body>
+</html>
