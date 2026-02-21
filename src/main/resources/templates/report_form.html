@@ -3,207 +3,162 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Submit a Report</title>
-
-    <!-- External CSS -->
-    <link rel="stylesheet" th:href="@{/style.css}">
+    <title>Report Incident | SocietyHelp Hub</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 
     <style>
-        /* Map container style */
-        #map {
-            height: 400px;
-            width: 100%;
-            border-radius: 8px;
-            margin-bottom: 20px;
+        :root {
+            --bg: #0a0f1c;
+            --card: rgba(30, 41, 59, 0.7);
+            --primary: #00d2ff;
+            --accent: #6366f1;
+            --text-muted: #94a3b8;
         }
-        /* Hide the other details field by default */
-        #otherDetailsContainer {
-            display: none;
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: white; min-height: 100vh; padding: 40px 20px; }
+
+        .form-wrapper {
+            max-width: 800px; margin: 0 auto; background: var(--card); backdrop-filter: blur(15px);
+            padding: 3rem; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        .header { text-align: center; margin-bottom: 2.5rem; }
+        .header h1 { font-size: 2rem; background: linear-gradient(to right, #fff, var(--primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .full-width { grid-column: span 2; }
+
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+        input, textarea, select {
+            width: 100%; padding: 14px; background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white;
+            transition: 0.3s; font-size: 0.95rem;
+        }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 15px rgba(0, 210, 255, 0.2); }
+
+        /* Map & Location Button */
+        #map { height: 300px; border-radius: 20px; margin: 20px 0; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-location {
+            background: rgba(0, 210, 255, 0.1); color: var(--primary); border: 1px solid var(--primary);
+            padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: 600; 
+            display: flex; align-items: center; gap: 8px; transition: 0.3s;
+        }
+        .btn-location:hover { background: var(--primary); color: #000; }
+
+        .btn-submit {
+            width: 100%; padding: 16px; margin-top: 2rem; border: none; border-radius: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white; font-weight: 700; cursor: pointer; font-size: 1.1rem; transition: 0.3s;
+        }
+        .btn-submit:hover { transform: translateY(-3px); box-shadow: 0 15px 30px rgba(0, 210, 255, 0.3); }
+
+        .file-upload-box { 
+            background: rgba(255,255,255,0.03); border: 2px dashed rgba(255,255,255,0.1);
+            padding: 20px; border-radius: 15px; text-align: center; cursor: pointer;
         }
     </style>
 </head>
-
 <body>
 
-    <!-- HEADER -->
-    <header class="hero">
-        <div class="top-buttons">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="top-button">Logout</button>
-            </form>
-        </div>
+<div class="form-wrapper">
+    <div class="header">
+        <i class="ph-fill ph-warning-octagon" style="font-size: 3rem; color: var(--primary);"></i>
+        <h1>Report a Safety Issue</h1>
+        <p style="color: var(--text-muted);">Your alertness makes the society safer.</p>
+    </div>
 
-        <div class="header-content">
-            <h1>Submit a New Safety Report</h1>
-            <p>Your report helps make our community safer.</p>
-        </div>
-    </header>
+    <form th:action="@{/submit-report}" method="post" enctype="multipart/form-data">
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label>Report Title</label>
+                <input name="title" placeholder="Short summary of the issue" required>
+            </div>
 
-    <!-- MAIN -->
-    <main>
-        <div class="form-container">
-            <h2>Report an Issue</h2>
+            <div class="form-group full-width">
+                <label>Description</label>
+                <textarea name="description" rows="3" placeholder="Explain the situation in detail..." required></textarea>
+            </div>
 
-            <!-- Success & Error messages -->
-            <p th:if="${error}" th:text="${error}" style="color: red;"></p>
-            <p th:if="${success}" th:text="${success}" style="color: green;"></p>
+            <div class="form-group">
+                <label>Complaint Type</label>
+                <select id="complaintType" name="complaintType" required>
+                    <option value="">-- Choose Category --</option>
+                    <option>Electricity Board</option>
+                    <option>Police Station</option>
+                    <option>Protest</option>
+                    <option>Road/Construction</option>
+                    <option>Other</option>
+                </select>
+            </div>
 
-            <form th:action="@{/submit-report}" method="post" enctype="multipart/form-data">
+            <div class="form-group" id="otherDetailsContainer" style="display:none;">
+                <label>Specify Issue</label>
+                <input name="otherDetails" placeholder="Type of issue">
+            </div>
 
-                <div class="form-group">
-                    <label for="title">Title:</label>
-                    <input type="text" id="title" name="title" required>
+            <div class="form-group full-width">
+                <label>Incident Location</label>
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <input id="address" name="address" placeholder="Detected address will appear here" readonly required>
+                    <button type="button" class="btn-location" onclick="detectLocation()">
+                        <i class="ph ph-gps"></i> Detect
+                    </button>
                 </div>
-
-                <div class="form-group">
-                    <label for="description">Description (Optional):</label>
-                    <textarea id="description" name="description" rows="4"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="complaintType">Complaint Type (Optional):</label>
-                    <select id="complaintType" name="complaintType">
-                        <option value="">-- Select a type --</option>
-                        <option value="Electricity Board">Electricity Board</option>
-                        <option value="Police Station">Police Station</option>
-                        <option value="Protest">Protest</option>
-                        <option value="Road/Construction">Road/Construction</option>
-                        <option value="Other">Other</option>
-                    </select>
-                </div>
-
-                <!-- More Info when "Other" is selected -->
-                <div class="form-group" id="otherDetailsContainer">
-                    <label for="otherDetails">Please specify the problem:</label>
-                    <textarea id="otherDetails" name="otherDetails" rows="4"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="address">Detected Address:</label>
-                    <input type="text" id="address" name="address" readonly>
-                </div>
-
-                <div class="form-group">
-                    <button type="button" onclick="initMap()">Detect My Location</button>
-                </div>
-
-                <!-- MAP -->
                 <div id="map"></div>
+            </div>
 
-                <div class="form-group">
-                    <label for="photo">Upload a Photo (Optional):</label>
-                    <input type="file" id="photo" name="photo" accept="image/*">
-                </div>
+            <div class="form-group">
+                <label>Photo Evidence (Optional)</label>
+                <input type="file" name="photo" accept="image/*" class="file-upload-box">
+            </div>
 
-                <div class="form-group">
-                    <label for="video">Upload a Video (Required):</label>
-                    <input type="file" id="video" name="video" accept="video/*" required>
-                </div>
+            <div class="form-group">
+                <label>Video Evidence (Required)</label>
+                <input type="file" name="video" accept="video/*" class="file-upload-box" required>
+            </div>
 
-                <!-- Hidden fields for coordinates -->
-                <input type="hidden" id="latitude" name="latitude">
-                <input type="hidden" id="longitude" name="longitude">
-
-                <button type="submit">Submit Report</button>
-
-            </form>
+            <input type="hidden" id="latitude" name="latitude">
+            <input type="hidden" id="longitude" name="longitude">
         </div>
-    </main>
 
-    <!-- FOOTER -->
-    <footer>
-        <p>&copy; 2025 Dynamic Safety Platform. All Rights Reserved.</p>
-    </footer>
+        <button type="submit" class="btn-submit">Submit Official Report</button>
+    </form>
+</div>
 
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    // Logic for 'Other' type
+    document.getElementById('complaintType').addEventListener('change', function () {
+        document.getElementById('otherDetailsContainer').style.display = this.value === 'Other' ? 'block' : 'none';
+    });
 
-    <!-- ================= JAVA SCRIPT ================= -->
+    let map, marker;
+    function detectLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const lat = pos.coords.latitude;
+                const lng = pos.coords.longitude;
+                document.getElementById("latitude").value = lat;
+                document.getElementById("longitude").value = lng;
 
-    <script>
-        // Show "Other details" when complaint type is OTHER
-        document.getElementById('complaintType').addEventListener('change', function () {
-            const otherDetailsContainer = document.getElementById('otherDetailsContainer');
-            if (this.value === 'Other') {
-                otherDetailsContainer.style.display = 'block';
-            } else {
-                otherDetailsContainer.style.display = 'none';
-            }
-        });
-
-        let map;
-        let marker;
-        let geocoder;
-
-        // Detect location button → calls this
-        function initMap() {
-            geocoder = new google.maps.Geocoder();
-
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const userLocation = {
-                            lat: position.coords.latitude,
-                            lng: position.coords.longitude
-                        };
-
-                        document.getElementById("latitude").value = userLocation.lat;
-                        document.getElementById("longitude").value = userLocation.lng;
-
-                        // Map
-                        map = new google.maps.Map(document.getElementById("map"), {
-                            center: userLocation,
-                            zoom: 15,
-                        });
-
-                        // Marker
-                        marker = new google.maps.Marker({
-                            position: userLocation,
-                            map: map,
-                            title: "Your Current Location"
-                        });
-
-                        geocodeLatLng(geocoder, userLocation);
-                    },
-                    () => {
-                        handleLocationError(true);
-                    }
-                );
-            } else {
-                handleLocationError(false);
-            }
-        }
-
-        function geocodeLatLng(geocoder, latlng) {
-            geocoder.geocode({ location: latlng }, (results, status) => {
-                if (status === "OK") {
-                    if (results[0]) {
-                        document.getElementById("address").value = results[0].formatted_address;
-                    } else {
-                        document.getElementById("address").value = "No address found";
-                    }
-                } else {
-                    document.getElementById("address").value = "Geocoder failed: " + status;
+                if (!map) {
+                    map = L.map('map').setView([lat, lng], 15);
+                    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png').addTo(map);
                 }
+                if (marker) marker.remove();
+                marker = L.marker([lat, lng]).addTo(map);
+                map.panTo([lat, lng]);
+
+                fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
+                    .then(res => res.json())
+                    .then(data => { document.getElementById("address").value = data.display_name; });
             });
         }
-
-        function handleLocationError(browserHasGeolocation) {
-            const defaultLocation = { lat: 26.8467, lng: 80.9462 };
-            document.getElementById("latitude").value = defaultLocation.lat;
-            document.getElementById("longitude").value = defaultLocation.lng;
-
-            map = new google.maps.Map(document.getElementById("map"), {
-                center: defaultLocation,
-                zoom: 13,
-            });
-
-            alert(browserHasGeolocation
-                ? "Location detection failed. Using default city."
-                : "Your browser does not support location. Default used.");
-        }
-    </script>
-
-    <!-- GOOGLE MAPS API -->
-    <script th:src="'https://maps.googleapis.com/maps/api/js?key=AIzaSyDImWfyKCltEvPynYtoswVvqwa7jTpPhio&callback=initMap'" async defer></script>
-
+    }
+</script>
 </body>
 </html>

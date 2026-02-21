@@ -1,400 +1,229 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Neighborhood Safety Dashboard</title>
-
-    <!-- Leaflet & Chart.js -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safety Admin | Premium Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <!-- ================= EMBEDDED PREMIUM CSS ================= -->
     <style>
-
-        /* -------------------- Base -------------------- */
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: "Segoe UI", sans-serif;
-            background: #f5f7fb;
-            color: #222;
+        :root {
+            --bg-body: #0a0f1c;
+            --sidebar-bg: #111827;
+            --card-bg: #1e293b;
+            --primary: #00d2ff;
+            --primary-glow: rgba(0, 210, 255, 0.3);
+            --accent: #6366f1;
+            --text-white: #ffffff;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ff4d4d;
         }
 
-        h1, h2, h3, h4 {
-            margin: 0;
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-white); overflow-x: hidden; }
+
+        .dashboard-wrapper { display: flex; min-height: 100vh; }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 260px; background: var(--sidebar-bg); border-right: 1px solid rgba(255,255,255,0.05);
+            padding: 2rem 1.2rem; display: flex; flex-direction: column; 
+            position: fixed; height: 100vh; z-index: 100;
         }
-
-        .container {
-            width: 94%;
-            margin: auto;
+        .logo-area { font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 2.5rem; display: flex; align-items: center; gap: 12px; }
+        
+        .nav-menu { list-style: none; flex: 1; }
+        .nav-item { margin-bottom: 8px; }
+        .nav-link {
+            text-decoration: none; color: var(--text-muted); padding: 12px 16px;
+            border-radius: 12px; display: flex; align-items: center; gap: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-weight: 500;
         }
+        .nav-link:hover, .nav-link.active { background: rgba(0, 210, 255, 0.1); color: var(--primary); }
 
-        /* -------------------- Hero Section -------------------- */
-        .hero {
-            background: linear-gradient(135deg, #1a73e8, #0d47a1);
-            color: #fff;
-            padding: 30px 0 70px;
-            border-bottom-left-radius: 40px;
-            border-bottom-right-radius: 40px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        /* Main Area */
+        .main-view { flex: 1; margin-left: 260px; padding: 2.5rem; }
+
+        /* Header Area */
+        header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2.5rem; }
+        .welcome-text h1 { font-size: 1.8rem; letter-spacing: -0.5px; }
+        .btn-report { 
+            background: linear-gradient(135deg, var(--primary), var(--accent)); 
+            color: #fff; padding: 12px 24px; border-radius: 14px; 
+            text-decoration: none; font-weight: 700; box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: 0.3s;
         }
+        .btn-report:hover { transform: translateY(-2px); box-shadow: 0 15px 25px var(--primary-glow); }
 
-        .hero-top {
-            display: flex;
-            justify-content: space-between;
-            padding: 0 40px;
-            align-items: center;
+        /* Analytics Grid */
+        .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+        .card { 
+            background: var(--card-bg); padding: 1.8rem; border-radius: 24px; 
+            border: 1px solid rgba(255,255,255,0.05); transition: 0.3s;
         }
+        .card:hover { border-color: var(--primary); }
+        .card .icon-box { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; font-size: 1.5rem; }
+        .card .val { font-size: 2rem; font-weight: 700; margin-top: 5px; }
+        .card .label { color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
 
-        .brand h2 {
-            font-size: 28px;
-            font-weight: 700;
+        /* Map Section */
+        .map-section { background: var(--card-bg); border-radius: 28px; padding: 10px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 2.5rem; }
+        #map { height: 480px; border-radius: 22px; z-index: 1; }
+
+        /* Table Section */
+        .table-section { background: var(--card-bg); border-radius: 28px; padding: 2rem; border: 1px solid rgba(255,255,255,0.05); }
+        .table-section h2 { margin-bottom: 1.5rem; font-size: 1.3rem; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: var(--text-muted); padding: 12px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+        td { padding: 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+
+        .status-pill { padding: 6px 14px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        .st-pending { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .st-resolved { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .st-progress { background: rgba(0, 210, 255, 0.15); color: var(--primary); }
+
+        .action-link { color: var(--primary); font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .sidebar { width: 80px; padding: 2rem 0.5rem; }
+            .sidebar span, .logo-area span { display: none; }
+            .main-view { margin-left: 80px; }
         }
-
-        .top-actions .btn {
-            margin-left: 10px;
-        }
-
-        .hero-body {
-            text-align: center;
-            margin-top: 30px;
-        }
-
-        .muted {
-            opacity: 0.85;
-            margin-top: 6px;
-            font-size: 15px;
-        }
-
-        /* -------------------- Stat Cards -------------------- */
-        .hero-stats {
-            margin-top: 30px;
-            display: flex;
-            justify-content: center;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
-
-        .small-card {
-            background: #fff;
-            color: #333;
-            padding: 16px 24px;
-            width: 150px;
-            border-radius: 14px;
-            text-align: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-        }
-
-        .alert {
-            border-left: 6px solid #ef4444;
-        }
-
-        .small-card-title {
-            font-size: 14px;
-            color: #666;
-        }
-
-        .small-card-value {
-            font-size: 28px;
-            margin-top: 6px;
-            font-weight: bold;
-            color: #1a73e8;
-        }
-
-        .small-card-sub {
-            font-size: 12px;
-            color: #999;
-        }
-
-        /* -------------------- Panel Layout -------------------- */
-        .dashboard-grid {
-            margin-top: -40px;
-            display: grid;
-            grid-template-columns: 240px 1fr 330px;
-            gap: 20px;
-        }
-
-        .panel {
-            background: white;
-            padding: 18px;
-            border-radius: 14px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-        }
-
-        /* -------------------- Buttons -------------------- */
-        .btn {
-            padding: 8px 16px;
-            border-radius: 6px;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-        }
-
-        .btn-primary {
-            background: #fff;
-            color: #1a73e8;
-        }
-
-        .btn-secondary {
-            background: #1a73e8;
-            color: #fff;
-        }
-
-        .btn-outline {
-            background: transparent;
-            border: 1px solid #1a73e8;
-            color: #1a73e8;
-        }
-
-        .btn-ghost {
-            background: rgba(255,255,255,0.2);
-            color: white;
-        }
-
-        .btn-link {
-            color: #1a73e8;
-            text-decoration: none;
-        }
-
-        /* -------------------- Filters Panel -------------------- */
-        .label {
-            font-size: 13px;
-            margin-top: 12px;
-        }
-
-        .select,
-        .input {
-            margin-top: 6px;
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-        }
-
-        /* -------------------- Map -------------------- */
-        #map {
-            height: 350px;
-            width: 100%;
-            border-radius: 12px;
-        }
-
-        /* -------------------- Table -------------------- */
-        .table-scroll {
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
-            font-size: 14px;
-        }
-
-        table th {
-            text-align: left;
-            padding: 8px;
-            background: #f1f4f9;
-        }
-
-        table td {
-            padding: 8px;
-        }
-
-        .status.pending { color: #f59e0b; font-weight:bold; }
-        .status.resolved { color: #16a34a; font-weight:bold; }
-        .status.high { color: #ef4444; font-weight:bold; }
-
-        /* -------------------- Gallery Cards -------------------- */
-        .cards-row {
-            margin-top: 25px;
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        .info-card, .gallery-card {
-            flex: 1;
-            min-width: 300px;
-            background: #fff;
-            padding: 20px;
-            border-radius: 14px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-        }
-
-        .gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-        }
-
-        .gallery-grid img {
-            width: 100%;
-            height: 110px;
-            object-fit: cover;
-            border-radius: 10px;
-        }
-
-        /* -------------------- Footer -------------------- */
-        .site-footer {
-            margin-top: 50px;
-            padding: 20px 0;
-            background: #111;
-            color: #fff;
-            text-align: center;
-        }
-
     </style>
 </head>
 <body>
 
-<!-- ================= HERO ================= -->
-<header class="hero">
-    <div class="hero-top">
-        <div class="brand">
-            <h2>Neighborhood Safety</h2>
+<div class="dashboard-wrapper">
+    <aside class="sidebar">
+        <div class="logo-area">
+            <i class="ph-fill ph-shield-checkered"></i> <span>S-Admin</span>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="#" class="nav-link active"><i class="ph ph-grid-four"></i> <span>Dashboard</span></a></li>
+            <li class="nav-item"><a href="#" class="nav-link"><i class="ph ph-map-pin"></i> <span>Map View</span></a></li>
+            <li class="nav-item"><a href="#" class="nav-link"><i class="ph ph-warning"></i> <span>Incidents</span></a></li>
+            <li class="nav-item"><a href="#" class="nav-link"><i class="ph ph-users"></i> <span>Community</span></a></li>
+        </ul>
+        <div class="nav-menu" style="margin-top: auto;">
+            <a href="/logout" class="nav-link" style="color: var(--danger);"><i class="ph ph-power"></i> <span>Sign Out</span></a>
+        </div>
+    </aside>
+
+    <main class="main-view">
+        <header>
+            <div class="welcome-text">
+                <p style="color: var(--text-muted); font-weight: 500;">Control Center</p>
+                <h1>Neighborhood Safety Hub</h1>
+            </div>
+            <a href="/report_form" class="btn-report">+ Report Incident</a>
+        </header>
+
+        <div class="analytics-grid">
+            <div class="card">
+                <div class="icon-box" style="background: rgba(99, 102, 241, 0.1); color: var(--accent);"><i class="ph-fill ph-files"></i></div>
+                <div class="label">Total Cases</div>
+                <div class="val" th:text="${totalReports}">0</div>
+            </div>
+            <div class="card">
+                <div class="icon-box" style="background: rgba(245, 158, 11, 0.1); color: var(--warning);"><i class="ph-fill ph-clock-counter-clockwise"></i></div>
+                <div class="label">Pending</div>
+                <div class="val" th:text="${pendingReports}">0</div>
+            </div>
+            <div class="card">
+                <div class="icon-box" style="background: rgba(16, 185, 129, 0.1); color: var(--success);"><i class="ph-fill ph-check-circle"></i></div>
+                <div class="label">Resolved</div>
+                <div class="val" th:text="${resolvedReports}">0</div>
+            </div>
         </div>
 
-        <div class="top-actions">
-            <a th:href="@{/report-issue}" class="btn btn-primary">Submit Report</a>
-            <form th:action="@{/logout}" method="post" style="display:inline;">
-                <button type="submit" class="btn btn-ghost">Logout</button>
-            </form>
-        </div>
-    </div>
-
-    <div class="hero-body">
-        <h1>Welcome back, <span th:text="${username}">User</span></h1>
-        <p class="muted">Monitor neighborhood incidents and keep your family safe.</p>
-
-        <div class="hero-stats">
-            <div class="small-card">
-                <div class="small-card-title">Today</div>
-                <div class="small-card-value">12</div>
-                <div class="small-card-sub">Reports</div>
-            </div>
-
-            <div class="small-card">
-                <div class="small-card-title">Pending</div>
-                <div class="small-card-value">5</div>
-                <div class="small-card-sub">Cases</div>
-            </div>
-
-            <div class="small-card">
-                <div class-small-card-title>Resolved</div>
-                <div class="small-card-value">8</div>
-                <div class="small-card-sub">Cases</div>
-            </div>
-
-            <div class="small-card alert">
-                <div class="small-card-title">High Alert</div>
-                <div class="small-card-value">2</div>
-                <div class="small-card-sub">Critical</div>
-            </div>
-        </div>
-    </div>
-</header>
-
-<!-- ================= MAIN GRID ================= -->
-<main class="container">
-    <section class="dashboard-grid">
-
-        <!-- Filters -->
-        <aside class="panel">
-            <h3>Filters</h3>
-
-            <label class="label">Complaint Type</label>
-            <select class="select">
-                <option>All</option>
-                <option>Crime</option>
-                <option>Fire</option>
-                <option>Road Issue</option>
-            </select>
-
-            <label class="label">Status</label>
-            <select class="select">
-                <option>All</option>
-                <option>Pending</option>
-                <option>Resolved</option>
-            </select>
-
-            <label class="label">Date Range</label>
-            <input type="date" class="input">
-            <input type="date" class="input">
-
-            <button class="btn btn-secondary" style="margin-top:12px;">Apply</button>
-            <button class="btn btn-outline" style="margin-top:8px;">Reset</button>
-        </aside>
-
-        <!-- Map -->
-        <div class="panel">
+        <div class="map-section">
             <div id="map"></div>
         </div>
 
-        <!-- Right Panel -->
-        <aside class="panel">
-            <h3>Reports (Last 7 days)</h3>
-            <canvas id="chart" height="160"></canvas>
-
-            <h3 style="margin-top:20px;">Latest Reports</h3>
-
-            <div class="table-scroll">
-                <table>
-                    <thead>
-                        <tr><th>Type</th><th>Location</th><th>Status</th><th>Date</th></tr>
-                    </thead>
-                    <tbody id="latestReports">
-                        <tr><td>Suspicious Activity</td><td>Sector 12</td><td class="status high">High</td><td>2025-11-15</td></tr>
-                        <tr><td>Broken Light</td><td>Park Road</td><td class="status resolved">Resolved</td><td>2025-11-14</td></tr>
-                        <tr><td>Road Damage</td><td>Main Street</td><td class="status pending">Pending</td><td>2025-11-13</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </aside>
-    </section>
-
-    <!-- Bottom Cards -->
-    <section class="cards-row">
-        <div class="info-card">
-            <h3>About the Platform</h3>
-            <p>Our AI-driven system identifies, categorizes, and alerts local authorities about community safety issues.</p>
+        <div class="table-section">
+            <h2>Recent Activities</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Assigned To</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="c : ${complaints}">
+                        <td style="font-weight: 600;" th:text="${c.problem}"></td>
+                        <td th:text="${c.complaintType}"></td>
+                        <td>
+                            <span class="status-pill" 
+                                  th:classappend="${c.status == 'Pending' ? 'st-pending' : (c.status == 'In Progress' ? 'st-progress' : 'st-resolved')}"
+                                  th:text="${c.status}">
+                            </span>
+                        </td>
+                        <td th:text="${c.officerAssigned}"></td>
+                        <td><a th:href="@{'/view-complaint/' + ${c.id}}" class="action-link">View Details</a></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
+    </main>
+</div>
 
-        <div class="gallery-card">
-            <h3>Community Highlights</h3>
-            <div class="gallery-grid">
-                <img src="/mnt/data/7ab24e6b-730d-4f04-99cf-1b132396f3d5.png">
-                <img src="/images/gallery2.jpg">
-                <img src="/images/gallery3.jpg">
-            </div>
-        </div>
-    </section>
-</main>
-
-<!-- ================= FOOTER ================= -->
-<footer class="site-footer">
-    <small>&copy; 2025 Dynamic Safety Platform · All rights reserved</small>
-</footer>
-
-<!-- ================= JS ================= -->
 <script>
-    var map = L.map('map').setView([31.63, 74.87], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    // MAP CONFIG - Voyager Style (Clean & Modern)
+    var map = L.map('map', { zoomControl: true }).setView([31.63, 74.87], 13);
+    
+    // Updated Map Tiles: Voyager (Clean, Greyish, Not too dark)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_labels_under/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; CARTO'
+    }).addTo(map);
 
-    L.marker([31.632,74.876]).addTo(map).bindPopup("Suspicious Activity");
-    L.marker([31.638,74.88]).addTo(map).bindPopup("Broken Streetlight");
+    var markersLayer = L.layerGroup().addTo(map);
 
-    const ctx = document.getElementById('chart');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],
-            datasets: [{ data: [3,6,5,8,4,7,9], borderWidth:2 }]
-        }
-    });
+    async function loadMapData() {
+        try {
+            let data = await fetch("/dashboard/latest").then(r => r.json());
+            markersLayer.clearLayers();
+
+            data.forEach(c => {
+                if (c.latitude && c.longitude) {
+                    // Modern Marker (Pulse effect look)
+                    let customIcon = L.divIcon({
+                        className: 'map-marker',
+                        html: `<div style="background:var(--primary); width:14px; height:14px; border-radius:50%; border:3px solid white; box-shadow: 0 0 15px var(--primary);"></div>`,
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7]
+                    });
+
+                    let popupContent = `
+                        <div style="padding: 5px; font-family: 'Plus Jakarta Sans', sans-serif;">
+                            <b style="color:#111; font-size:14px;">${c.complaintType}</b><br>
+                            <p style="color:#555; font-size:12px; margin: 4px 0;">${c.problem}</p>
+                            <a href="/view-complaint/${c.id}" style="color:var(--accent); font-weight:700; text-decoration:none; font-size:11px;">Track Issue →</a>
+                        </div>
+                    `;
+
+                    L.marker([c.latitude, c.longitude], { icon: customIcon })
+                        .addTo(markersLayer)
+                        .bindPopup(popupContent);
+                }
+            });
+        } catch (e) { console.error("Map Data Error:", e); }
+    }
+
+    loadMapData();
+    setInterval(loadMapData, 10000); 
 </script>
 
 </body>

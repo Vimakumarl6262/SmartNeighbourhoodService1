@@ -1,10 +1,12 @@
 package com.neighborhood.dynamic_safety_platform.service;
 
 import com.neighborhood.dynamic_safety_platform.Model.Report;
+import com.neighborhood.dynamic_safety_platform.Model.Complaint;
 import com.neighborhood.dynamic_safety_platform.Model.User;
 import com.neighborhood.dynamic_safety_platform.repository.ReportRepository;
+import com.neighborhood.dynamic_safety_platform.repository.ComplaintRepository;
 import com.neighborhood.dynamic_safety_platform.repository.UserRepository;
-import com.neighborhood.dynamic_safety_platform.dto.SocietyStats;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -13,7 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class ReportService {
@@ -22,7 +23,10 @@ public class ReportService {
     private ReportRepository reportRepository;
 
     @Autowired
-    private SmsService smsService;
+    private ComplaintRepository complaintRepository;
+
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     private UserRepository userRepository;
@@ -30,27 +34,27 @@ public class ReportService {
     @Value("${file.upload-dir}")
     private String uploadDir;
 
-    // map complaint type to officer numbers
-    private String getOfficerNumberForType(String type){
-        if(type == null) return "9876543210";
-        String t = type.toLowerCase();
-        if(t.contains("police")) return "9123456780";
-        if(t.contains("electricity")) return "9001122334";
-        if(t.contains("road")) return "9009988776";
-        return "9876543210";
-    }
+    @Transactional
+    public void saveReport(
+            String title,
+            String description,
+            String complaintType,
+            String otherDetails,
+            String address,
+            MultipartFile photo,
+            MultipartFile video,
+            Double latitude,
+            Double longitude,
+            String username
+    ) throws IOException {
 
-    public void saveReport(String title,
-                           String description,
-                           String complaintType,
-                           String otherDetails,
-                           String address,
-                           MultipartFile photo,
-                           MultipartFile video,
-                           Double latitude,
-                           Double longitude,
-                           String username) throws IOException {
+        // Ensure upload folder exists
+        File folder = new File(uploadDir);
+        if (!folder.exists()) folder.mkdirs();
 
+        // ---------------------------
+        // 1) SAVE REPORT (FULL DETAIL)
+        // ---------------------------
         Report r = new Report();
         r.setTitle(title);
         r.setDescription(description);
@@ -59,56 +63,46 @@ public class ReportService {
         r.setAddress(address);
         r.setLatitude(latitude);
         r.setLongitude(longitude);
-        r.setCreatedDate(LocalDateTime.now());
         r.setStatus("PENDING");
-
-        // set societyName from username or leave null
+        r.setCreatedDate(LocalDateTime.now());
         r.setSocietyName(username);
+        r.setOfficerAssigned("vk7889032@gmail.com"); // default officer
 
-        // save photo
-        if(photo != null && !photo.isEmpty()){
+        // Save FILES
+        if (photo != null && !photo.isEmpty()) {
             String photoName = System.currentTimeMillis() + "_photo_" + photo.getOriginalFilename();
-            File dest = new File(uploadDir, photoName);
-            dest.getParentFile().mkdirs();
-            photo.transferTo(dest);
+            photo.transferTo(new File(uploadDir + "/" + photoName));
             r.setPhotoName(photoName);
         }
 
-        // save video
-        if(video != null && !video.isEmpty()){
+        if (video != null && !video.isEmpty()) {
             String videoName = System.currentTimeMillis() + "_video_" + video.getOriginalFilename();
-            File dest2 = new File(uploadDir, videoName);
-            dest2.getParentFile().mkdirs();
-            video.transferTo(dest2);
+            video.transferTo(new File(uploadDir + "/" + videoName));
             r.setVideoName(videoName);
         }
 
-        // priority logic
-        if(complaintType != null && complaintType.toLowerCase().contains("police")) r.setPriority("HIGH");
-        else if(complaintType != null && complaintType.toLowerCase().contains("electricity")) r.setPriority("MEDIUM");
-        else r.setPriority("LOW");
-
-        // try attach user entity (optional)
+        // Attach user
         userRepository.findByUsername(username).ifPresent(r::setUser);
 
-        // save report
-        Report saved = reportRepository.save(r);
+        reportRepository.save(r);
 
-        // send SMS to department number
-        String deptNumber = getOfficerNumberForType(complaintType);
-        String msg = "New Report: " + (title == null ? "Untitled" : title) + 
-                     " | Type: " + (complaintType==null?"General":complaintType) +
-                     " | Address: " + (address==null?"N/A":address);
-        smsService.sendSms(deptNumber, msg);
+        // Send Email
+        emailService.sendReportEmail(r);
 
-        // optionally send to additional numbers...
-    }
+        // -------------------------------------
+        // 2) AUTO CREATE COMPLAINT FOR DASHBOARD
+        // -------------------------------------
+        Complaint c = new Complaint();
 
-    public List<Report> getAllReports(){
-        return reportRepository.findAllByOrderByCreatedDateDesc();
-    }
+        c.setName(username); // or user full name
+        c.setAddress(address);
+        c.setComplaintType(complaintType);
+        c.setProblem(description);
+        c.setLatitude(latitude);
+        c.setLongitude(longitude);
+        c.setOfficerAssigned("vk7889032@gmail.com");
+        c.setStatus("Pending");
 
-    public List<SocietyStats> getTopSocieties(){
-        return reportRepository.findTopSocieties();
+        complaintRepository.save(c);
     }
 }

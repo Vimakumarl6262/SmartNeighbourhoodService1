@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
 import java.security.Principal;
 
@@ -21,9 +22,9 @@ public class ReportController {
     @GetMapping("/report-issue")
     public String showReportForm(Model model) {
         model.addAttribute("report", new Report());
-        return "report_form"; // Renders report_form.html
+        return "report_form";
     }
-    
+
     @PostMapping("/submit-report")
     public String submitReport(@RequestParam String title,
                                @RequestParam(required = false) String description,
@@ -31,21 +32,23 @@ public class ReportController {
                                @RequestParam(required = false) String otherDetails,
                                @RequestParam(required = false) String address,
                                @RequestParam(required = false) MultipartFile photo,
-                               @RequestParam(required = false) MultipartFile video,
+                               @RequestParam MultipartFile video,
                                @RequestParam(required = false) Double latitude,
                                @RequestParam(required = false) Double longitude,
-                               Principal principal, Model model) {
-        if (principal == null) {
-            return "redirect:/login"; // Redirect to login if user is not authenticated
-        }
+                               Principal principal,
+                               Model model) {
+
+        if (principal == null) return "redirect:/login";
 
         try {
-            reportService.saveReport(title, description, complaintType, otherDetails, address, photo, video, latitude, longitude, principal.getName());
-            model.addAttribute("success", "Report submitted successfully! Thank you for your contribution.");
-            // Redirect to dashboard after successful submission
+            reportService.saveReport(
+                    title, description, complaintType, otherDetails,
+                    address, photo, video, latitude, longitude,
+                    principal.getName()
+            );
             return "redirect:/dashboard";
         } catch (IOException e) {
-            model.addAttribute("error", "Error uploading file. Please check file size and try again.");
+            model.addAttribute("error", "Error uploading files or sending email. Please try again.");
             e.printStackTrace();
             return "report_form";
         }

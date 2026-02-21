@@ -3,49 +3,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic Neighborhood Safety</title>
-    <link rel="stylesheet" th:href="@{/style.css}">
+    <title>SafetyPro | Empowering Societies</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --bg: #0a0f1c;
+            --primary: #00d2ff;
+            --accent: #10b981; /* Green for help/community vibe */
+            --card-bg: rgba(30, 41, 59, 0.4);
+            --text-muted: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg); color: white; overflow-x: hidden; line-height: 1.6; }
+
+        nav {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.5rem 10%; position: absolute; width: 100%; z-index: 100;
+        }
+        .logo { font-size: 1.6rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .nav-btns { display: flex; gap: 15px; }
+        .btn-outline {
+            text-decoration: none; color: white; border: 1px solid rgba(255,255,255,0.2);
+            padding: 12px 28px; border-radius: 14px; font-weight: 600; transition: 0.3s;
+        }
+
+        /* --- Hero Section (Society Focus) --- */
+        .hero {
+            height: 100vh; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; text-align: center; padding: 0 10%;
+            /* Local Society Help Image */
+            background: linear-gradient(rgba(10, 15, 28, 0.7), rgba(10, 15, 28, 0.8)), 
+                        url('https://images.unsplash.com/photo-1559027615-cd7607dfd399?auto=format&fit=crop&q=80&w=2000');
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.2; margin-bottom: 1.5rem;
+            color: #fff; text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .hero p { max-width: 750px; font-size: 1.2rem; color: #cbd5e1; margin-bottom: 3rem; }
+
+        .cta-btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white; padding: 18px 45px; border-radius: 18px;
+            text-decoration: none; font-weight: 700; font-size: 1.1rem;
+            box-shadow: 0 20px 40px rgba(16, 185, 129, 0.2); transition: 0.3s;
+        }
+        .cta-btn:hover { transform: translateY(-3px); box-shadow: 0 25px 50px rgba(16, 185, 129, 0.4); }
+
+        /* --- Awareness Section --- */
+        .section-container { padding: 100px 10%; }
+        .section-header { text-align: center; margin-bottom: 4rem; }
+        .section-header h2 { font-size: 2.5rem; margin-bottom: 1rem; }
+
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; }
+        .feature-card {
+            background: var(--card-bg); backdrop-filter: blur(10px); padding: 2.5rem;
+            border-radius: 24px; border: 1px solid rgba(255,255,255,0.05); transition: 0.3s;
+        }
+        .feature-card i { font-size: 2.8rem; color: var(--accent); margin-bottom: 1.5rem; display: block; }
+        .feature-card h3 { margin-bottom: 0.8rem; font-size: 1.4rem; }
+
+        /* --- Impact Gallery --- */
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .gallery-item { position: relative; border-radius: 24px; overflow: hidden; height: 380px; background: #111; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: 0.5s; }
+        .gallery-item:hover img { transform: scale(1.05); opacity: 1; }
+        .gallery-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0; padding: 25px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9)); color: white;
+        }
+
+        footer { padding: 50px 10%; text-align: center; border-top: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); }
+    </style>
 </head>
 <body>
 
-    <header class="hero">
-        <div class="top-buttons">
-            <a th:href="@{/login}" class="top-button">Login</a>
-            <a th:href="@{/register}" class="top-button">Register</a>
+    <nav>
+        <div class="logo"><i class="ph-fill ph-hand-heart"></i> <span>SocietyHelp</span></div>
+        <div class="nav-btns">
+            <a th:href="@{/login}" class="btn-outline">Login</a>
+            <a th:href="@{/register}" class="btn-outline" style="background: white; color: black; border: none;">Start Helping</a>
         </div>
-        <div class="header-content">
-            <h1>Dynamic Neighborhood Safety & Community Platform</h1>
-            <p>Empowering communities for a safer neighborhood.</p>
+    </nav>
+
+    <section class="hero">
+        <h1>Empowered Societies,<br>Safer Neighborhoods.</h1>
+        <p>A digital platform dedicated to local awareness, society help, and community empowerment. Because a vigilant neighbor is the best safety measure.</p>
+        <a th:href="@{/register}" class="cta-btn">Join Your Community</a>
+    </section>
+
+    <section class="section-container">
+        <div class="section-header">
+            <h2>Making a Difference Together</h2>
+            <p style="color: var(--text-muted);">Our platform is built on the foundation of helping and awareness.</p>
         </div>
-    </header>
+        <div class="features-grid">
+            <div class="feature-card">
+                <i class="ph-duotone ph-megaphone"></i>
+                <h3>Society Awareness</h3>
+                <p>Raise your voice about local issues—from street safety to community needs—and let everyone know.</p>
+            </div>
+            <div class="feature-card">
+                <i class="ph-duotone ph-first-aid-kit"></i>
+                <h3>Local Assistance</h3>
+                <p>A dedicated channel to ask for help or offer assistance to elderly neighbors and those in need.</p>
+            </div>
+            <div class="feature-card">
+                <i class="ph-duotone ph-shield-check"></i>
+                <h3>Empowered Living</h3>
+                <p>Access resources and alerts that empower every resident to take charge of their local environment.</p>
+            </div>
+        </div>
+    </section>
 
-    <main>
-        <section class="about-us">
-            <h2>About Our Platform</h2>
-            <p>Our AI-powered platform is designed to make your neighborhood safer and more connected. Easily report issues like broken streetlights, suspicious activities, or misplaced pets with a photo and description. Our system instantly alerts local authorities and community members to ensure a quick response. Together, we can build a vigilant and proactive community.</p>
-        </section>
-
-        <section class="gallery">
-            <h2>Gallery</h2>
-            <div class="gallery-container">
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery1.jpg}" alt="Community meeting">
-                    <p>Community meeting</p>
-                </div>
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery2.jpg}" alt="Broken streetlight">
-                    <p>Broken streetlight</p>
-                </div>
-                <div class="gallery-item">
-                    <img th:src="@{/images/gallery3.jpg}" alt="Volunteers helping">
-                    <p>Volunteers helping</p>
+    <section class="section-container" style="background: rgba(255,255,255,0.02);">
+        <div class="section-header">
+            <h2>Our Community Impact</h2>
+        </div>
+        <div class="gallery-grid">
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&q=80&w=800" alt="Awareness">
+                <div class="gallery-overlay">
+                    <h4 style="color:var(--primary)">Raising Awareness</h4>
+                    <p style="font-size: 0.85rem; opacity: 0.8;">Local meetings to discuss society improvements.</p>
                 </div>
             </div>
-        </section>
-    </main>
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1516733725897-1aa73b87c8e8?auto=format&fit=crop&q=80&w=800" alt="Help">
+                <div class="gallery-overlay">
+                    <h4 style="color:var(--primary)">Neighborhood Help</h4>
+                    <p style="font-size: 0.85rem; opacity: 0.8;">Supporting each other in times of need.</p>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="https://images.unsplash.com/photo-1544027993-37dbfe43562a?auto=format&fit=crop&q=80&w=800" alt="Empower">
+                <div class="gallery-overlay">
+                    <h4 style="color:var(--primary)">Society Empowerment</h4>
+                    <p style="font-size: 0.85rem; opacity: 0.8;">Technology giving a voice to every resident.</p>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <footer>
-        <p>&copy; 2025 Dynamic Safety Platform. All Rights Reserved.</p>
+        <p>&copy; 2026 SocietyHelp Hub | Built for Awareness & Empowerment.</p>
     </footer>
 
 </body>
